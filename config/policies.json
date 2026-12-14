@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "description": "Attribute-based policies for a multi-tenant analytics platform",
+  "default_effect": "deny",
+  "policies": [
+    {
+      "id": "P001_TENANT_READ",
+      "description": "Allow staff to read non-restricted data belonging to their tenant",
+      "effect": "allow",
+      "actions": ["read"],
+      "conditions": {
+        "all": [
+          {"fact": "subject.status", "op": "eq", "value": "active"},
+          {"fact": "subject.tenant_id", "op": "eq_fact", "value": "resource.tenant_id"},
+          {"fact": "resource.sensitivity", "op": "in", "value": ["internal", "confidential"]},
+          {"fact": "environment.secure_connection", "op": "eq", "value": true}
+        ]
+      }
+    },
+    {
+      "id": "P002_FINANCE_RESTRICTED_READ",
+      "description": "Allow finance-cleared users to read restricted finance data in a secure session",
+      "effect": "allow",
+      "actions": ["read"],
+      "conditions": {
+        "all": [
+          {"fact": "subject.status", "op": "eq", "value": "active"},
+          {"fact": "subject.department", "op": "eq", "value": "finance"},
+          {"fact": "subject.clearance", "op": "gte", "value": 3},
+          {"fact": "subject.tenant_id", "op": "eq_fact", "value": "resource.tenant_id"},
+          {"fact": "resource.sensitivity", "op": "eq", "value": "restricted"},
+          {"fact": "environment.secure_connection", "op": "eq", "value": true},
+          {"fact": "environment.ip_trusted", "op": "eq", "value": true}
+        ]
+      }
+    },
+    {
+      "id": "P003_MANAGER_EXPORT",
+      "description": "Allow approved managers to export non-restricted tenant data during business hours",
+      "effect": "allow",
+      "actions": ["export"],
+      "conditions": {
+        "all": [
+          {"fact": "subject.status", "op": "eq", "value": "active"},
+          {"fact": "subject.department", "op": "eq", "value": "management"},
+          {"fact": "subject.clearance", "op": "gte", "value": 2},
+          {"fact": "subject.tenant_id", "op": "eq_fact", "value": "resource.tenant_id"},
+          {"fact": "resource.sensitivity", "op": "in", "value": ["internal", "confidential"]},
+          {"fact": "environment.secure_connection", "op": "eq", "value": true},
+          {"fact": "environment.business_hours", "op": "eq", "value": true}
+        ]
+      }
+    }
+  ]
+}
